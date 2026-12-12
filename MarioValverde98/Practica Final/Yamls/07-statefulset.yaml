@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: demo-statefulset
+  namespace: demo
+spec:
+  serviceName: "demo-db-service"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: demo-db
+  template:
+    metadata:
+      labels:
+        app: demo-db
+    spec:
+      containers:
+      - name: demo-db-container
+        image: postgres:latest
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "250m"
+        env:
+          - name: POSTGRES_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: demo-secret
+                key: POSTGRES_PASSWORD
+        ports:
+          - name: demo-db-port
+            containerPort: 5432
+        volumeMounts:
+          - name: demo-pvc
+            mountPath: /var/lib/postgresql
+
+  volumeClaimTemplates:
+  - metadata:
+      name: demo-pvc
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: "demo-storage"
+      resources:
+        requests:
+          storage: 1Gi        
+
